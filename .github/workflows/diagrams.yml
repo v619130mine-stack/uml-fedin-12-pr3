@@ -1,0 +1,58 @@
+name: Render diagrams
+
+on:
+  push:
+    paths:
+      - 'docs/**/*.puml'
+      - 'docs/06-c4/workspace.dsl'
+      - '_style.puml'
+      - '.github/workflows/diagrams.yml'
+  pull_request:
+    paths:
+      - 'docs/**/*.puml'
+      - 'docs/06-c4/workspace.dsl'
+      - '_style.puml'
+      - '.github/workflows/diagrams.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz
+
+      - name: Download PlantUML
+        run: |
+          curl --fail --location --silent --show-error \
+            -o plantuml.jar \
+            https://github.com/plantuml/plantuml/releases/download/v1.2025.2/plantuml-1.2025.2.jar
+
+      - name: Render all PlantUML diagrams
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/png out/svg
+          while IFS= read -r -d '' file; do
+            echo "Rendering: ${file}"
+            java -jar plantuml.jar -failfast2 -tpng -o "$PWD/out/png" "$file"
+            java -jar plantuml.jar -failfast2 -tsvg -o "$PWD/out/svg" "$file"
+          done < <(find docs -type f -name '*.puml' -print0)
+
+      - name: Upload rendered diagrams
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagrams
+          path: out/
+          if-no-files-found: error
