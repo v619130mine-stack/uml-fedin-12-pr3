@@ -65,9 +65,11 @@ out/
 
 ## Проверка диаграмм
 
-При запуске workflow `Render diagrams` исходники из `docs/**/*.puml` рендерятся в `out/png` и `out/svg`. Полученные файлы публикуются в GitHub Actions Artifact с именем `diagrams`. После скачивания артефакта PNG можно положить в `out/png`, чтобы изображения из `docs/ARCHITECTURE.md` отображались в локальной копии репозитория.
+При запуске workflow `Render diagrams` исходники из `docs/**/*.puml` проверяются и рендерятся в PNG и SVG. Полученные файлы публикуются в GitHub Actions Artifact с именем `diagrams`.
 
+Готовые рендеры также добавлены непосредственно в репозиторий:
+- `out/png/` — 17 PNG-файлов;
+- `out/svg/` — 17 SVG-файлов.
 
-## Завершение ПР3 перед сдачей
-
-Пошаговая инструкция по локальному рендеру PlantUML, проверке Structurizr DSL, загрузке в GitHub, получению зелёного CI и демонстрации падения CI на сломанной диаграмме находится в [`docs/FINISH-PR3.md`](docs/FINISH-PR3.md). В архиве намеренно не указаны фиктивные ссылки на CI и не добавлены несуществующие PNG.
+Успешный запуск GitHub Actions:
+https://github.com/v619130mine-stack/uml-fedin-12-pr3/actions/runs/46196789203
