@@ -1,0 +1,51 @@
+@startuml
+!include <C4/C4_Component>
+title Уровень 3 — Components: контейнер Backend API
+
+Container(mobile, "Мобильное приложение", "Flutter")
+Container(admin_ui, "Админ-панель", "React")
+Container(worker, "Фоновый обработчик", "Kotlin")
+ContainerDb(db, "Основная БД", "PostgreSQL")
+ContainerQueue(bus, "Очередь событий", "RabbitMQ")
+System_Ext(pay, "Платёжный шлюз")
+System_Ext(telem, "Телематика автомобиля")
+System_Ext(push, "Сервис уведомлений")
+
+Container_Boundary(api, "Backend API") {
+  Component(bookingCtrl, "BookingController", "Spring MVC", "REST: бронь, отмена брони")
+  Component(rentalCtrl, "RentalController", "Spring MVC", "REST: старт/завершение аренды")
+  Component(fleetCtrl, "FleetController", "Spring MVC", "REST: автопарк, статусы авто")
+
+  Component(bookingSvc, "BookingService", "Kotlin", "Создание/отмена брони, проверка платёжеспособности")
+  Component(rentalSvc, "RentalService", "Kotlin", "Старт и завершение аренды, расчёт стоимости, штрафы")
+  Component(geoSvc, "GeoZoneService", "Kotlin", "Проверка зоны завершения")
+  Component(tariffSvc, "TariffService", "Kotlin", "Тарификация по минутам")
+  Component(eventPub, "EventPublisher", "Kotlin", "Публикация доменных событий")
+  Component(repos, "JPA Repositories", "Spring Data", "Доступ к БД")
+}
+
+Rel(mobile, bookingCtrl, "POST /bookings", "JSON/HTTPS")
+Rel(mobile, rentalCtrl, "POST /rentals/{id}/end", "JSON/HTTPS")
+Rel(admin_ui, fleetCtrl, "PATCH /cars/{id}/status", "JSON/HTTPS")
+
+Rel(bookingCtrl, bookingSvc, "вызывает")
+Rel(rentalCtrl, rentalSvc, "вызывает")
+Rel(fleetCtrl, repos, "использует")
+
+Rel(bookingSvc, repos, "читает/пишет")
+Rel(bookingSvc, pay, "холд", "HTTPS")
+Rel(rentalSvc, geoSvc, "проверяет зону")
+Rel(rentalSvc, tariffSvc, "считает стоимость")
+Rel(rentalSvc, telem, "запрос координат / закрыть авто", "HTTPS/MQTT")
+Rel(rentalSvc, pay, "списание", "HTTPS")
+Rel(rentalSvc, eventPub, "публикует")
+Rel(eventPub, bus, "AMQP")
+Rel(repos, db, "JDBC")
+
+Rel(bus, worker, "доставляет события", "AMQP")
+Rel(worker, db, "обновляет статусы", "JDBC")
+Rel(worker, telem, "повторные запросы состояния", "HTTPS/MQTT")
+Rel(worker, push, "отправляет push/SMS", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

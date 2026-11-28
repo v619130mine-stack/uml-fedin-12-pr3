@@ -1,0 +1,15 @@
+@startuml
+!include ../../_style.puml
+
+actor Пользователь as u
+participant "Мобильное приложение" as app
+participant "API каршеринга" as api
+participant "Телематика" as telem
+
+u -> app : Нажать «Открыть»
+app -> api : POST /rentals/{id}/unlock
+api -> telem : unlock(carId)
+telem --> api : OK
+api --> app : unlocked
+app --> u : Двери открыты
+@enduml

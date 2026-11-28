@@ -1,0 +1,100 @@
+@startuml
+!include ../../_style.puml
+title ВИ-04 «Завершить аренду»: сценарий с исключениями
+
+actor "Пользователь" as user
+participant "Мобильное\nприложение" as app
+participant "RentalService" as rental
+participant "Телематика автомобиля" as telem
+participant "PaymentGateway" as pay
+queue "Очередь событий" as bus
+participant "Фоновый обработчик" as worker
+participant "Сервис уведомлений" as push
+database "БД" as db
+
+user -> app : завершитьАренду(rentalId)
+activate app
+app -> rental : завершить(rentalId)
+activate rental
+rental -> telem : запроситьСостояние(carId)
+activate telem
+alt ответ телематики получен за 30 сек
+  telem --> rental : координаты, двери, двигатель, диагностика
+  deactivate telem
+  alt двери открыты или двигатель работает
+    rental --> app : отказ: закройте двери и заглушите двигатель
+    app --> user : аренда продолжается, исправьте условия
+  else автомобиль вне зоны, пользователь отказался от штрафа
+    rental --> app : отказ: переместите авто в разрешённую зону
+    app --> user : аренда продолжается
+  else условия безопасности выполнены и завершение разрешено
+    alt автомобиль вне зоны, пользователь подтвердил штраф
+      rental -> rental : рассчитатьСтоимостьИШтраф()
+      par безопасное закрытие автомобиля
+        rental -> telem : закрытьАвто(carId)
+        telem --> rental : подтверждение закрытия
+      else списание суммы поездки и штрафа
+        rental -> pay : списать(суммаПоездки + штраф)
+        activate pay
+        alt списание успешно
+          pay --> rental : списаниеOK
+        else списание отклонено
+          pay --> rental : decline
+          rental -> db : INSERT Задолженность(сумма)
+          db --> rental : debtId
+        end
+        deactivate pay
+      end
+      rental -> db : UPDATE Аренда SET статус=ЗАВЕРШЕНА_СО_ШТРАФОМ
+      db --> rental : OK
+      rental -> db : INSERT Штраф(причина=вне зоны, статус=ВЫСТАВЛЕН)
+      db --> rental : fineId
+      rental ->> bus : FineCreated
+      rental ->> bus : RentalCompleted
+      rental --> app : чек + информация о штрафе/долге
+      app --> user : аренда завершена со штрафом
+    else автомобиль в зоне и условия безопасности выполнены
+      rental -> rental : рассчитатьСтоимость()
+      opt обнаружены повреждения или низкий заряд
+        rental -> db : INSERT Инцидент(требует проверки)
+        db --> rental : incidentId
+        rental ->> bus : InspectionRequired
+      end
+      par безопасное закрытие автомобиля
+        rental -> telem : закрытьАвто(carId)
+        telem --> rental : подтверждение закрытия
+      else списание стоимости поездки
+        rental -> pay : списать(сумма)
+        activate pay
+        alt списание успешно
+          pay --> rental : списаниеOK
+        else списание отклонено
+          pay --> rental : decline
+          rental -> db : INSERT Задолженность(сумма)
+          db --> rental : debtId
+        end
+        deactivate pay
+      end
+      rental -> db : UPDATE Аренда SET статус=ЗАВЕРШЕНА
+      db --> rental : OK
+      rental ->> bus : RentalCompleted
+      rental --> app : чек + итог (при необходимости долг/проверка)
+      app --> user : аренда завершена
+    end
+    bus ->> worker : доставить опубликованные события
+    worker -> push : отправить push/SMS о результате
+    push --> worker : принято к доставке
+  end
+else таймаут телематики (30 сек)
+  deactivate telem
+  rental ->> bus : TelematicsTimeout
+  bus ->> worker : TelematicsTimeout
+  worker -> push : отправить уведомление о задержке обработки
+  push --> worker : принято к доставке
+  rental --> app : не удалось получить данные; повторите запрос
+  app --> user : аренда пока активна
+end
+
+deactivate rental
+deactivate app
+@enduml

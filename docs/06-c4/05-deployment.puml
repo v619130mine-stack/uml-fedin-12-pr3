@@ -1,0 +1,44 @@
+@startuml
+!include ../../_style.puml
+title Диаграмма развёртывания: Сервис каршеринга
+
+node "Смартфон пользователя" as phone {
+  artifact "Мобильное приложение\n(Flutter)" as app
+}
+
+node "Браузер администратора" as browser {
+  artifact "Админ-панель\n(React SPA)" as admin
+}
+
+node "Kubernetes-кластер" as k8s {
+  node "Pod: api (x3)" as pod_api {
+    artifact "carsharing-api.jar" as jar_api
+  }
+  node "Pod: worker (x2)" as pod_worker {
+    artifact "carsharing-worker.jar" as jar_worker
+  }
+}
+
+node "Сервер БД" as dbnode {
+  database "PostgreSQL 16" as pg
+}
+
+node "Брокер сообщений" as mqnode {
+  queue "RabbitMQ" as rmq
+}
+
+cloud "Внешние сервисы" as cloud {
+  [Платёжный шлюз]
+  [Телематика]
+  [Сервис уведомлений]
+}
+
+app --> jar_api : HTTPS/443
+admin --> jar_api : HTTPS/443
+jar_api --> pg : JDBC/5432
+jar_api --> rmq : AMQP/5672
+jar_worker --> rmq : AMQP/5672
+jar_worker --> pg : JDBC/5432
+jar_api --> cloud : HTTPS
+jar_worker --> cloud : HTTPS
+@enduml

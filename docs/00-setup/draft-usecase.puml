@@ -1,0 +1,22 @@
+@startuml
+!include ../../_style.puml
+left to right direction
+
+actor "Пользователь" as user
+actor "Администратор" as admin
+actor "Платёжный шлюз" as pay <<system>>
+
+rectangle "Сервис каршеринга" {
+  usecase "Забронировать автомобиль" as UC1
+  usecase "Открыть автомобиль" as UC2
+  usecase "Завершить аренду" as UC3
+  usecase "Посмотреть историю поездок" as UC4
+  usecase "Начислить штраф" as UC5
+}
+
+user -- UC1
+user -- UC2
+user -- UC3
+user -- UC4
+admin -- UC5
+@enduml

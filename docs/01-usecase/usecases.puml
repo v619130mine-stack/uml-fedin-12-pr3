@@ -1,0 +1,43 @@
+@startuml
+!include ../../_style.puml
+left to right direction
+
+actor "Пользователь" as user
+actor "Зарегистрированный\nпользователь" as regUser
+actor "Администратор" as admin
+actor "Платёжный шлюз" as pay <<system>>
+actor "Телематика автомобиля" as telem <<system>>
+actor "Сервис уведомлений" as push <<system>>
+
+regUser --|> user
+
+rectangle "Сервис каршеринга" {
+  usecase "Найти свободный автомобиль" as UC_find
+  usecase "Забронировать автомобиль" as UC_book
+  usecase "Начать аренду\n(открыть авто)" as UC_start
+  usecase "Завершить аренду" as UC_end
+  usecase "Просмотреть историю" as UC_hist
+  usecase "Оспорить штраф" as UC_dispute
+  usecase "Проверить платёжеспособность" as UC_paycheck
+  usecase "Начислить штраф" as UC_fine
+  usecase "Управлять автопарком" as UC_fleet
+}
+
+user -- UC_find
+regUser -- UC_book
+regUser -- UC_start
+regUser -- UC_end
+regUser -- UC_hist
+regUser -- UC_dispute
+admin -- UC_dispute
+admin -- UC_fleet
+
+UC_book ..> UC_paycheck : <<include>>
+UC_fine ..> UC_end : <<extend>>\n[вне зоны и пользователь подтвердил завершение со штрафом]
+
+UC_book -- pay
+UC_start -- telem
+UC_end -- telem
+UC_book -- push
+UC_end -- push
+@enduml

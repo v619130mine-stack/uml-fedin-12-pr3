@@ -1,0 +1,47 @@
+@startuml
+!include ../../_style.puml
+title ВИ-02 «Забронировать автомобиль»: основной сценарий
+
+actor "Пользователь" as user
+participant "Мобильное\nприложение" as app
+participant "BookingService" as booking
+participant "PaymentGateway" as pay
+participant "Автомобиль" as car
+database "БД" as db
+
+' BookingService и БД — архитектурные компоненты реализации;
+' доменные объекты ПР1 — Бронь и Автомобиль.
+user -> app : выбратьАвто(carId)
+activate app
+app -> booking : забронировать(userId, carId)
+activate booking
+
+booking -> db : SELECT статус автомобиля
+db --> booking : СВОБОДЕН
+booking -> db : SELECT активные брони/аренды пользователя
+db --> booking : нет активных записей
+
+alt автомобиль свободен и нет активной брони/аренды
+  booking -> pay : холд(сумма)
+  activate pay
+  alt холд подтверждён
+    pay --> booking : холдПодтверждён
+    deactivate pay
+    booking -> db : INSERT Бронь(статус=АКТИВНА)
+    db --> booking : bookingId
+    booking -> car : забронировать()
+    car --> booking : статус=ЗАБРОНИРОВАН
+    booking --> app : Бронь создана, таймер 20 мин
+  else холд отклонён
+    pay --> booking : отказПлатежа
+    deactivate pay
+    booking --> app : Ошибка: платёж не подтверждён
+  end
+else автомобиль занят или уже есть активная запись пользователя
+  booking --> app : Ошибка: бронь недоступна
+end
+
+deactivate booking
+app --> user : результат операции
+deactivate app
+@enduml

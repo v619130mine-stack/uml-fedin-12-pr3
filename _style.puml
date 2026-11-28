@@ -1,0 +1,46 @@
+' Общий стиль для всех диаграмм
+skinparam defaultFontName Liberation Sans
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+
+skinparam actor {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+
+skinparam usecase {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+
+skinparam class {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F5F5
+}
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+
+skinparam note {
+  BackgroundColor #FFFACD
+  BorderColor #A80036
+}
+
+skinparam arrow {
+  Color #A80036
+}
+
+skinparam sequence {
+  LifeLineBorderColor #A80036
+  ParticipantBackgroundColor #FEFECE
+  ParticipantBorderColor #A80036
+}

@@ -1,0 +1,35 @@
+@startuml
+!include <C4/C4_Container>
+title Уровень 2 — Containers: Сервис каршеринга
+
+Person(user, "Пользователь")
+Person(admin, "Администратор")
+
+System_Boundary(cs, "Сервис каршеринга") {
+  Container(mobile, "Мобильное приложение", "Flutter / React Native", "Карта, бронь, открытие авто, завершение аренды, история")
+  Container(admin_ui, "Админ-панель", "React", "Управление автопарком, просмотр штрафов и инцидентов")
+  Container(api, "Backend API", "Kotlin / Spring Boot", "Бизнес-логика бронирования, аренды, тарификации, штрафов")
+  Container(worker, "Фоновый обработчик", "Kotlin", "Истечение броней, таймауты телематики, уведомления")
+  ContainerDb(db, "Основная БД", "PostgreSQL", "Пользователи, автомобили, брони, аренды, штрафы, геозоны")
+  ContainerQueue(bus, "Очередь событий", "RabbitMQ", "BookingExpired, RentalCompleted, FineCreated, InspectionRequired, TelematicsTimeout")
+}
+
+System_Ext(pay, "Платёжный шлюз")
+System_Ext(telem, "Телематика автомобиля")
+System_Ext(push, "Сервис уведомлений")
+
+Rel(user, mobile, "Пользуется", "HTTPS")
+Rel(admin, admin_ui, "Пользуется", "HTTPS")
+Rel(mobile, api, "Вызывает", "JSON/HTTPS")
+Rel(admin_ui, api, "Вызывает", "JSON/HTTPS")
+Rel(api, db, "Читает и пишет", "JDBC")
+Rel(api, bus, "Публикует события", "AMQP")
+Rel(api, pay, "Холд / списание", "HTTPS")
+Rel(api, telem, "Команды и телеметрия", "HTTPS/MQTT")
+Rel(bus, worker, "Доставляет события", "AMQP")
+Rel(worker, db, "Обновляет статусы", "JDBC")
+Rel(worker, push, "Отправляет уведомления", "HTTPS")
+Rel(worker, telem, "Повторные запросы состояния", "HTTPS/MQTT")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+!include ../../_style.puml
+title Жизненный цикл объекта «Аренда»
+hide empty description
+
+' Бронь — отдельный объект. Автомат начинается после успешного открытия автомобиля.
+state "Активна" as Active {
+  state "В поездке" as Driving
+  state "Проверка условий" as Checking
+  state "Ожидает подтверждения штрафа" as ConfirmFine
+  state "Ожидает завершения" as WaitingEnd
+  [*] --> Driving
+  Driving : entry / начатьТарификацию()
+  Driving --> Checking : запросЗавершения()
+  Checking --> ConfirmFine : внеРазрешённойЗоны()
+  Checking --> WaitingEnd : [зона разрешена и условия безопасности выполнены]
+  Checking --> Driving : [двери открыты или двигатель работает] / показатьПричину()
+  ConfirmFine --> WaitingEnd : подтвердитьЗавершениеСоШтрафом()
+  ConfirmFine --> Driving : отказатьсяОтЗавершения()
+  WaitingEnd --> Driving : полученОтказЗакрытия()
+  WaitingEnd --> Driving : after(30s) / сообщитьОТаймаутеТелематики()
+}
+state "Завершена" as Completed
+state "Завершена со штрафом" as CompletedWithFine
+state "Отменена аварийно" as Cancelled
+
+[*] --> Active : открытьАвто()
+WaitingEnd --> Completed : закрытиеПодтверждено()\n[автомобиль в зоне]
+WaitingEnd --> CompletedWithFine : закрытиеПодтверждено()\n[вне зоны и штраф подтверждён]
+Driving --> Cancelled : аварийнаяОтмена()\n[критический технический сбой]
+
+Completed --> [*]
+CompletedWithFine --> [*]
+Cancelled --> [*]
+@enduml

@@ -1,0 +1,26 @@
+@startuml
+!include ../../_style.puml
+title Диаграмма коммуникации: «Забронировать автомобиль» (успешный путь)
+
+object "<u>user : Пользователь</u>" as user
+object "<u>app : МобильноеПриложение</u>" as app
+object "<u>booking : BookingService</u>" as booking
+object "<u>pay : PaymentGateway</u>" as pay
+object "<u>car : Автомобиль</u>" as car
+object "<u>db : БД</u>" as db
+
+user -- app : 1: выбратьАвто(carId) >
+app -- booking : 2: забронировать(userId, carId) >
+booking -- db : 2.1: SELECT статус автомобиля >
+db -- booking : 2.2: СВОБОДЕН <
+booking -- db : 2.3: SELECT активные брони/аренды >
+db -- booking : 2.4: активных записей нет <
+booking -- pay : 2.5: холд(сумма) >
+pay -- booking : 2.6: холдПодтверждён <
+booking -- db : 2.7: INSERT Бронь(АКТИВНА) >
+db -- booking : 2.8: bookingId <
+booking -- car : 2.9: забронировать() >
+car -- booking : 2.10: ЗАБРОНИРОВАН <
+booking -- app : 3: Бронь создана, таймер 20 мин <
+app -- user : 4: подтверждение брони <
+@enduml

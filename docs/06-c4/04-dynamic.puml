@@ -1,0 +1,28 @@
+@startuml
+!include <C4/C4_Dynamic>
+title Динамический вид C4: сценарий «Завершить аренду»
+
+Person(user, "Пользователь")
+Container(mobile, "Мобильное приложение", "Flutter")
+Container(api, "Backend API", "Spring Boot")
+ContainerDb(db, "Основная БД", "PostgreSQL")
+ContainerQueue(bus, "Очередь событий", "RabbitMQ")
+Container(worker, "Фоновый обработчик", "Kotlin")
+System_Ext(telem, "Телематика автомобиля")
+System_Ext(pay, "Платёжный шлюз")
+System_Ext(push, "Сервис уведомлений")
+
+RelIndex(1, user, mobile, "Нажимает «Завершить аренду»")
+RelIndex(2, mobile, api, "POST /rentals/{id}/end", "JSON/HTTPS")
+RelIndex(3, api, telem, "Запрашивает координаты и состояние авто", "HTTPS/MQTT")
+RelIndex(4, telem, api, "Возвращает координаты, двери, двигатель")
+RelIndex(5, api, db, "Проверяет разрешённую геозону и тариф", "JDBC")
+RelIndex(6, api, telem, "Запускает безопасное закрытие автомобиля — ветвь A", "HTTPS/MQTT")
+RelIndex(7, api, pay, "Параллельно инициирует списание — ветвь B", "HTTPS")
+RelIndex(8, telem, api, "Возвращает результат закрытия")
+RelIndex(9, pay, api, "Возвращает результат оплаты; при отказе API фиксирует задолженность")
+RelIndex(10, api, db, "После завершения обеих ветвей фиксирует статус аренды и штраф при подтверждённом нарушении", "JDBC")
+RelIndex(11, api, bus, "Публикует RentalCompleted / FineCreated / InspectionRequired", "AMQP")
+RelIndex(12, bus, worker, "Доставляет доменные события", "AMQP")
+RelIndex(13, worker, push, "Запрашивает доставку push/SMS", "HTTPS")
+@enduml
